@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "18346003060",
+    "firebase_url": "https://whats-eb66c-default-rtdb.firebaseio.com",
+    "project_id": "whats-eb66c",
+    "storage_bucket": "whats-eb66c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:18346003060:android:30a918172ec023e7955f21",
+        "android_client_info": {
+          "package_name": "com.example.wpp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGGrouYeoW6o52wmOExpqGPAhCIGrKsdQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
