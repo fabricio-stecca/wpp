@@ -47,16 +47,15 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun updateProfile(name: String, status: String, phoneNumber: String) {
+    fun updateProfile(name: String, email: String) {
+        val currentUser = _uiState.value.user ?: return
+        
         viewModelScope.launch {
-            val currentUser = _uiState.value.user ?: return@launch
-            
             _uiState.value = _uiState.value.copy(isLoading = true)
             
             val updatedUser = currentUser.copy(
                 name = name,
-                status = status,
-                phoneNumber = phoneNumber
+                email = email
             )
             
             val result = userRepository.updateUserProfile(updatedUser)
@@ -65,7 +64,8 @@ class ProfileViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         user = updatedUser,
-                        profileUpdated = true
+                        profileUpdated = true,
+                        error = null
                     )
                 },
                 onFailure = { error ->
@@ -79,16 +79,15 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun uploadProfileImage(imageUri: Uri) {
+        val currentUser = _uiState.value.user ?: return
+        
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isUploadingImage = true)
             
             val result = userRepository.uploadProfileImage(imageUri)
             result.fold(
                 onSuccess = { imageUrl ->
-                    val currentUser = _uiState.value.user ?: return@launch
                     val updatedUser = currentUser.copy(profileImageUrl = imageUrl)
-                    
-                    // Atualizar o perfil com a nova imagem
                     updateUserImageUrl(updatedUser)
                 },
                 onFailure = { error ->

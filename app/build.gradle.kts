@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.services)
-    alias(libs.plugins.hilt.android)
-    alias(libs.plugins.kotlin.kapt)
+    kotlin("kapt")
+    id("dagger.hilt.android.plugin")
 }
 
 android {
@@ -40,10 +40,6 @@ android {
     buildFeatures {
         compose = true
     }
-    
-    lint {
-        abortOnError = false
-    }
 }
 
 dependencies {
@@ -57,35 +53,25 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     
-    // Material Icons Extended
-    implementation(libs.androidx.compose.material.icons.extended)
+    // Navigation Compose
+    implementation("androidx.navigation:navigation-compose:2.7.5")
+    
+    // Hilt for dependency injection
+    implementation("com.google.dagger:hilt-android:2.47")
+    kapt("com.google.dagger:hilt-compiler:2.47")
+    implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
+    
+    // Coil for image loading
+    implementation("io.coil-kt:coil-compose:2.5.0")
     
     // Firebase
     implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.database)
-    implementation(libs.firebase.storage)
-    implementation(libs.firebase.messaging)
+    implementation(libs.firebase.auth.ktx)
+    implementation(libs.firebase.database.ktx)
+    implementation(libs.firebase.storage.ktx)
     
-    // Navigation
-    implementation(libs.androidx.navigation.compose)
-    
-    // ViewModel
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    
-    // Coroutines
-    implementation(libs.kotlinx.coroutines.android)
-    
-    // DataStore
-    implementation(libs.androidx.datastore.preferences)
-    
-    // Hilt
-    implementation(libs.hilt.android)
-    implementation(libs.hilt.navigation.compose)
-    kapt(libs.hilt.android.compiler)
-    
-    // Coil
-    implementation(libs.coil.compose)
+    // ViewModel and Lifecycle
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

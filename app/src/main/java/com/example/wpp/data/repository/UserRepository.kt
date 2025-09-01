@@ -61,7 +61,7 @@ class UserRepository @Inject constructor(
                     .child("${currentUser.uid}.jpg")
                 
                 val uploadTask = imageRef.putFile(imageUri).await()
-                val downloadUrl = imageRef.downloadUrl.await()
+                val downloadUrl = uploadTask.storage.downloadUrl.await()
                 
                 Result.success(downloadUrl.toString())
             } else {
@@ -75,6 +75,24 @@ class UserRepository @Inject constructor(
     suspend fun searchUsersByEmail(email: String): Result<List<User>> {
         return try {
             val snapshot = usersRef.orderByChild("email").equalTo(email).get().await()
+            val users = mutableListOf<User>()
+            
+            for (userSnapshot in snapshot.children) {
+                val user = userSnapshot.getValue(User::class.java)
+                if (user != null && user.id != auth.currentUser?.uid) {
+                    users.add(user)
+                }
+            }
+            
+            Result.success(users)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    
+    suspend fun getAllUsers(): Result<List<User>> {
+        return try {
+            val snapshot = usersRef.get().await()
             val users = mutableListOf<User>()
             
             for (userSnapshot in snapshot.children) {
@@ -115,7 +133,7 @@ class UserRepository @Inject constructor(
                 // Verificar se já não é um contato
                 val existingContact = contactsRef
                     .child(currentUser.uid)
-                    .orderByChild("contactUserId")
+                    .orderByChild("userId")
                     .equalTo(contactUser.id)
                     .get()
                     .await()
@@ -129,7 +147,7 @@ class UserRepository @Inject constructor(
                 
                 val contact = Contact(
                     id = contactId,
-                    userId = currentUser.uid,
+                    userId = contactUser.id,
                     name = contactUser.name,
                     email = contactUser.email,
                     phoneNumber = contactUser.phoneNumber,
@@ -195,59 +213,44 @@ class UserRepository @Inject constructor(
     suspend fun searchUsers(query: String): List<User> {
         return try {
             val users = mutableListOf<User>()
+            val trimmedQuery = query.trim().lowercase()
             
-            // Search by email
-            val emailResults = searchUsersByEmail(query).getOrElse { emptyList() }
-            users.addAll(emailResults)
-            
-            // Search by phone if query looks like a phone number
-            if (query.matches(Regex("^[+]?[0-9\\s\\-()]*$"))) {
-                val phoneResults = searchUsersByPhone(query).getOrElse { emptyList() }
-                users.addAll(phoneResults)
+            if (trimmedQuery.isEmpty()) {
+                return emptyList()
             }
             
-            // Remove duplicates
-            users.distinctBy { it.id }
+            // Get all users and filter locally for better search capabilities
+            val allUsersSnapshot = usersRef.get().await()
+            val currentUserId = auth.currentUser?.uid
+            
+            for (userSnapshot in allUsersSnapshot.children) {
+                val user = userSnapshot.getValue(User::class.java)
+                if (user != null && user.id != currentUserId) {
+                    // Search by email (exact match or contains)
+                    val emailMatch = user.email.lowercase().contains(trimmedQuery) || 
+                                   user.email.lowercase() == trimmedQuery
+                    
+                    // Search by phone (contains or exact match)
+                    val phoneMatch = user.phoneNumber.contains(trimmedQuery) ||
+                                   user.phoneNumber.replace("[^+0-9]".toRegex(), "").contains(trimmedQuery)
+                    
+                    // Search by name (contains)
+                    val nameMatch = user.name.lowercase().contains(trimmedQuery)
+                    
+                    if (emailMatch || phoneMatch || nameMatch) {
+                        users.add(user)
+                    }
+                }
+            }
+            
+            // Remove duplicates and limit results
+            users.distinctBy { it.id }.take(20)
         } catch (e: Exception) {
             emptyList()
         }
     }
 
     fun getContacts(): Flow<List<Contact>> = getUserContacts()
-
-    suspend fun addContact(userId: String) {
-        try {
-            val currentUser = auth.currentUser
-            if (currentUser != null) {
-                // Get user data first
-                val userSnapshot = usersRef.child(userId).get().await()
-                val user = userSnapshot.getValue(User::class.java)
-                
-                if (user != null) {
-                    val contactId = contactsRef.child(currentUser.uid).push().key
-                        ?: throw Exception("Erro ao gerar ID do contato")
-                    
-                    val contact = Contact(
-                        id = contactId,
-                        userId = userId,
-                        name = user.name,
-                        email = user.email,
-                        phoneNumber = user.phoneNumber,
-                        profileImageUrl = user.profileImageUrl,
-                        status = user.status
-                    )
-                    
-                    contactsRef.child(currentUser.uid).child(contactId).setValue(contact).await()
-                } else {
-                    throw Exception("Usuário não encontrado")
-                }
-            } else {
-                throw Exception("Usuário não autenticado")
-            }
-        } catch (e: Exception) {
-            throw e
-        }
-    }
 
     suspend fun updatePassword(newPassword: String): Result<Unit> {
         return try {

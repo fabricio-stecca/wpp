@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -20,9 +21,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.wpp.ui.profile.ProfileViewModel
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,11 +39,42 @@ fun ProfileScreen(
     var status by remember { mutableStateOf("") }
     var phoneNumber by remember { mutableStateOf("") }
     var isEditing by remember { mutableStateOf(false) }
+    var showImagePicker by remember { mutableStateOf(false) }
+    
+    val context = LocalContext.current
+    
+    // Criar arquivo temporário para a câmera
+    val photoFile = remember {
+        File(context.cacheDir, "profile_photo_${System.currentTimeMillis()}.jpg")
+    }
+    
+    val photoUri = remember {
+        FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            photoFile
+        )
+    }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
+    // Launcher para galeria
+    val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri: Uri? ->
-            uri?.let { viewModel.uploadProfileImage(it) }
+            uri?.let { 
+                viewModel.uploadProfileImage(it)
+                showImagePicker = false
+            }
+        }
+    )
+    
+    // Launcher para câmera
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+        onResult = { success ->
+            if (success) {
+                viewModel.uploadProfileImage(photoUri)
+                showImagePicker = false
+            }
         }
     )
 
@@ -72,7 +107,7 @@ fun ProfileScreen(
                 TextButton(
                     onClick = {
                         if (isEditing) {
-                            viewModel.updateProfile(name, status, phoneNumber)
+                            viewModel.updateProfile(name, uiState.user?.email ?: "")
                         } else {
                             isEditing = true
                         }
@@ -113,7 +148,7 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(120.dp)
                                 .clip(CircleShape)
-                                .clickable { imagePickerLauncher.launch("image/*") },
+                                .clickable { showImagePicker = true },
                             contentScale = ContentScale.Crop
                         )
                     } else {
@@ -122,7 +157,7 @@ fun ProfileScreen(
                                 .size(120.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primary)
-                                .clickable { imagePickerLauncher.launch("image/*") },
+                                .clickable { showImagePicker = true },
                             contentAlignment = Alignment.Center
                         ) {
                             if (uiState.isUploadingImage) {
@@ -149,11 +184,11 @@ fun ProfileScreen(
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.secondary)
-                                .clickable { imagePickerLauncher.launch("image/*") },
+                                .clickable { showImagePicker = true },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Default.CameraAlt,
+                                Icons.Default.Add,
                                 contentDescription = "Alterar foto",
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
@@ -242,7 +277,7 @@ fun ProfileScreen(
                         }
                         
                         Button(
-                            onClick = { viewModel.updateProfile(name, status, phoneNumber) },
+                            onClick = { viewModel.updateProfile(name, uiState.user?.email ?: "") },
                             modifier = Modifier.weight(1f),
                             enabled = !uiState.isLoading
                         ) {
@@ -265,6 +300,87 @@ fun ProfileScreen(
             LaunchedEffect(error) {
                 // Show snackbar or handle error
                 viewModel.clearError()
+            }
+        }
+
+        // Bottom sheet para seleção de imagem
+        if (showImagePicker) {
+            ModalBottomSheet(
+                onDismissRequest = { showImagePicker = false }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = "Selecionar foto",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+
+                    // Opção: Tirar foto
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { 
+                                cameraLauncher.launch(photoUri)
+                            }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Tirar foto",
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = "Tirar foto",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = "Usar a câmera para tirar uma nova foto",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Opção: Escolher da galeria
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { 
+                                galleryLauncher.launch("image/*")
+                            }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Galeria",
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text(
+                                text = "Escolher da galeria",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = "Selecionar uma foto existente",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
         }
     }

@@ -31,6 +31,13 @@ class ChatViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             
             try {
+                // Carregar informações do usuário atual e nome do chat
+                val currentUser = authRepository.getCurrentUser()
+                val currentUserId = currentUser?.id ?: ""
+                
+                val chatNameResult = chatRepository.getChatName(chatId)
+                val chatName = chatNameResult.getOrElse { "Chat" }
+                
                 combine(
                     chatRepository.getChatMessages(chatId),
                     searchQuery
@@ -46,6 +53,8 @@ class ChatViewModel @Inject constructor(
                         isLoading = false,
                         messages = filteredMessages,
                         pinnedMessages = pinnedMessages,
+                        currentUserId = currentUserId,
+                        chatName = chatName,
                         error = null
                     )
                 }
@@ -119,5 +128,7 @@ data class ChatUiState(
     val isLoading: Boolean = false,
     val messages: List<Message> = emptyList(),
     val pinnedMessages: List<Message> = emptyList(),
+    val currentUserId: String = "",
+    val chatName: String = "",
     val error: String? = null
 )

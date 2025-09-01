@@ -58,7 +58,12 @@ fun ChatScreen(
     ) {
         // TopBar
         TopAppBar(
-            title = { Text("Chat") },
+            title = { 
+                Text(
+                    text = if (uiState.chatName.isNotEmpty()) uiState.chatName else "Chat",
+                    maxLines = 1
+                )
+            },
             navigationIcon = {
                 IconButton(onClick = onBackClick) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Voltar")
@@ -116,6 +121,7 @@ fun ChatScreen(
             items(uiState.messages) { message ->
                 MessageItem(
                     message = message,
+                    currentUserId = uiState.currentUserId,
                     onPin = { viewModel.pinMessage(message.id) },
                     onUnpin = { viewModel.unpinMessage(message.id) }
                 )
@@ -165,38 +171,55 @@ fun ChatScreen(
 @Composable
 private fun MessageItem(
     message: Message,
+    currentUserId: String,
     onPin: () -> Unit,
     onUnpin: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val isOwnMessage = true // TODO: Check if message is from current user
+    val isOwnMessage = message.senderId == currentUserId
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
         horizontalArrangement = if (isOwnMessage) Arrangement.End else Arrangement.Start
     ) {
-        if (!isOwnMessage) {
+        if (isOwnMessage) {
             Spacer(modifier = Modifier.width(48.dp))
         }
 
-        Box {
-            Card(
-                modifier = Modifier
-                    .clickable { showMenu = true }
-                    .widthIn(max = 280.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isOwnMessage) 
-                        MaterialTheme.colorScheme.primary 
-                    else 
-                        MaterialTheme.colorScheme.surfaceVariant
-                ),
-                shape = RoundedCornerShape(
-                    topStart = 16.dp,
-                    topEnd = 16.dp,
-                    bottomStart = if (isOwnMessage) 16.dp else 4.dp,
-                    bottomEnd = if (isOwnMessage) 4.dp else 16.dp
+        Column(
+            horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start
+        ) {
+            // Nome do remetente (apenas para mensagens de outros usuários)
+            if (!isOwnMessage && message.senderName.isNotEmpty()) {
+                Text(
+                    text = message.senderName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
-            ) {
+            }
+
+            Box {
+                Card(
+                    modifier = Modifier
+                        .clickable { showMenu = true }
+                        .widthIn(max = 280.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isOwnMessage) 
+                            MaterialTheme.colorScheme.primary 
+                        else 
+                            MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    shape = RoundedCornerShape(
+                        topStart = if (isOwnMessage) 18.dp else 4.dp,
+                        topEnd = if (isOwnMessage) 4.dp else 18.dp,
+                        bottomStart = 18.dp,
+                        bottomEnd = 18.dp
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
                 Column(
                     modifier = Modifier.padding(12.dp)
                 ) {
@@ -235,7 +258,7 @@ private fun MessageItem(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 when (message.status) {
-                                    MessageStatus.SENDING -> Icons.Default.Schedule
+                                    MessageStatus.SENDING -> Icons.Default.Info
                                     MessageStatus.SENT -> Icons.Default.Done
                                     MessageStatus.DELIVERED -> Icons.Default.Done
                                     MessageStatus.READ -> Icons.Default.Done
@@ -280,9 +303,10 @@ private fun MessageItem(
                     )
                 }
             }
+            }
         }
 
-        if (isOwnMessage) {
+        if (!isOwnMessage) {
             Spacer(modifier = Modifier.width(48.dp))
         }
     }

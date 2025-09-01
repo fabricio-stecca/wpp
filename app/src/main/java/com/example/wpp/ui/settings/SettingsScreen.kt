@@ -70,7 +70,7 @@ fun SettingsScreen(
             )
 
             SettingsItem(
-                icon = Icons.Default.People,
+                icon = Icons.Default.Person,
                 title = "Contatos",
                 subtitle = "Gerenciar seus contatos",
                 onClick = onContactsClick
@@ -95,14 +95,14 @@ fun SettingsScreen(
             )
 
             SettingsItem(
-                icon = Icons.Default.Visibility,
+                icon = Icons.Default.Lock,
                 title = "Privacidade",
                 subtitle = "Configurações de privacidade",
                 onClick = { /* TODO: Implement privacy settings */ }
             )
 
             SettingsItem(
-                icon = Icons.Default.Block,
+                icon = Icons.Default.Warning,
                 title = "Usuários bloqueados",
                 subtitle = "Gerenciar usuários bloqueados",
                 onClick = { /* TODO: Implement blocked users */ }
@@ -120,7 +120,7 @@ fun SettingsScreen(
             )
 
             SettingsItem(
-                icon = Icons.Default.Help,
+                icon = Icons.Default.Info,
                 title = "Ajuda",
                 subtitle = "Central de ajuda e FAQ",
                 onClick = { /* TODO: Implement help */ }
@@ -264,7 +264,7 @@ fun SettingsItem(
             }
 
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = Icons.Default.ArrowForward,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.outline
@@ -313,9 +313,9 @@ fun ChangePasswordDialog(
                         ) {
                             Icon(
                                 imageVector = if (showCurrentPassword) {
-                                    Icons.Default.VisibilityOff
+                                    Icons.Default.Info
                                 } else {
-                                    Icons.Default.Visibility
+                                    Icons.Default.Lock
                                 },
                                 contentDescription = if (showCurrentPassword) {
                                     "Ocultar senha"
@@ -345,9 +345,9 @@ fun ChangePasswordDialog(
                         ) {
                             Icon(
                                 imageVector = if (showNewPassword) {
-                                    Icons.Default.VisibilityOff
+                                    Icons.Default.Info
                                 } else {
-                                    Icons.Default.Visibility
+                                    Icons.Default.Lock
                                 },
                                 contentDescription = if (showNewPassword) {
                                     "Ocultar senha"
@@ -377,9 +377,9 @@ fun ChangePasswordDialog(
                         ) {
                             Icon(
                                 imageVector = if (showConfirmPassword) {
-                                    Icons.Default.VisibilityOff
+                                    Icons.Default.Info
                                 } else {
-                                    Icons.Default.Visibility
+                                    Icons.Default.Lock
                                 },
                                 contentDescription = if (showConfirmPassword) {
                                     "Ocultar senha"

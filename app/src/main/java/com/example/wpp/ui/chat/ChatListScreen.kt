@@ -15,12 +15,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.request.CachePolicy
 import com.example.wpp.data.model.Chat
 import java.text.SimpleDateFormat
 import java.util.*
@@ -31,6 +37,7 @@ fun ChatListScreen(
     onChatClick: (String) -> Unit,
     onProfileClick: () -> Unit = {},
     onContactsClick: () -> Unit = {},
+    onCreateGroupClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     viewModel: ChatListViewModel = hiltViewModel()
 ) {
@@ -69,13 +76,23 @@ fun ChatListScreen(
                             }
                         )
                         DropdownMenuItem(
+                            text = { Text("Criar grupo") },
+                            onClick = {
+                                showMenu = false
+                                onCreateGroupClick()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Person, contentDescription = null)
+                            }
+                        )
+                        DropdownMenuItem(
                             text = { Text("Contatos") },
                             onClick = {
                                 showMenu = false
                                 onContactsClick()
                             },
                             leadingIcon = {
-                                Icon(Icons.Default.People, contentDescription = null)
+                                Icon(Icons.Default.Person, contentDescription = null)
                             }
                         )
                         DropdownMenuItem(
@@ -181,13 +198,31 @@ private fun ChatItem(
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = if (chat.isGroup) chat.groupName.take(1).uppercase() 
-                      else chat.participants.firstOrNull()?.take(1)?.uppercase() ?: "?",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            if (chat.displayImageUrl.isNotEmpty()) {
+                AsyncImage(
+                    model = chat.displayImageUrl,
+                    contentDescription = "Foto do contato",
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = chat.displayName.take(1).uppercase().ifEmpty { "?" },
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
@@ -196,7 +231,9 @@ private fun ChatItem(
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                text = if (chat.isGroup) chat.groupName else chat.participants.firstOrNull() ?: "Contato",
+                text = chat.displayName.ifEmpty { 
+                    if (chat.isGroup) "Grupo" else "Contato" 
+                },
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 maxLines = 1,

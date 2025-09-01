@@ -35,6 +35,7 @@ class ChatListViewModel @Inject constructor(
                             chats
                         } else {
                             chats.filter { chat ->
+                                chat.displayName.contains(query, ignoreCase = true) ||
                                 chat.groupName.contains(query, ignoreCase = true) ||
                                 chat.lastMessage.contains(query, ignoreCase = true)
                             }
